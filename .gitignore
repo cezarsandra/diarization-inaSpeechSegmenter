@@ -1,14 +1,14 @@
-# Env vars cu credentiale — NICIODATA comise
+# Credentials and real paths — NEVER commit
 .env
 
-# Input de test cu cai reale GCS
+# Test payload with real GCS paths
 test_input.json
 
 # Virtual environment
 .venv/
 env/
 
-# Fisiere temporare audio
+# Temporary audio files
 *.wav
 slujba_normalizata.*
 normalized.*
