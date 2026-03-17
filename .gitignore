@@ -1,0 +1,24 @@
+# Env vars cu credentiale — NICIODATA comise
+.env
+
+# Input de test cu cai reale GCS
+test_input.json
+
+# Virtual environment
+.venv/
+env/
+
+# Fisiere temporare audio
+*.wav
+slujba_normalizata.*
+normalized.*
+audio/
+
+# Local output
+segments/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/

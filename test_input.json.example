@@ -1,0 +1,9 @@
+{
+  "input": {
+    "gcs_audio_path": "recordings/slujba.mp3",
+    "gcs_output_prefix": "results/",
+    "energy": 0.01,
+    "min_pause": 3.0,
+    "min_duration": 5.0
+  }
+}

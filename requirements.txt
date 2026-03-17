@@ -1,0 +1,19 @@
+# INA Speech Segmenter installed without its GPU dep (we use CPU onnxruntime)
+--no-deps
+inaSpeechSegmenter==0.8.0
+
+# INA manual deps (replacing onnxruntime-gpu with CPU variant)
+onnxruntime
+tensorflow-cpu
+matplotlib
+numpy
+pandas
+pyannote.core
+Pyro4
+pytextgrid
+scikit-image
+soundfile
+
+# RunPod + GCS
+runpod
+google-cloud-storage
