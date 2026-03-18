@@ -1,17 +1,20 @@
-FROM python:3.10-slim
+FROM nvidia/cuda:12.1.0-cudnn8-runtime-ubuntu22.04
 
-# System deps: ffmpeg for audio processing
+ENV DEBIAN_FRONTEND=noninteractive
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.10 \
+    python3-pip \
     ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
+RUN update-alternatives --install /usr/bin/python python /usr/bin/python3.10 1 \
+    && update-alternatives --install /usr/bin/pip pip /usr/bin/pip3 1
+
 WORKDIR /app
 
-# Install Python deps
-# Order matters: onnxruntime (CPU) must be installed before inaSpeechSegmenter
-# so pip doesn't pull in onnxruntime-gpu
 RUN pip install --no-cache-dir \
-    onnxruntime \
+    onnxruntime-gpu \
     tensorflow-cpu \
     matplotlib \
     numpy \

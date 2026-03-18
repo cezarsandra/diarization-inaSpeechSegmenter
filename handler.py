@@ -35,7 +35,6 @@ Output JSON written to GCS:
 import base64
 import json
 import os
-import subprocess
 import tempfile
 from pathlib import Path
 
@@ -85,15 +84,6 @@ def _upload_json(blob_path: str, data: dict) -> str:
         content_type="application/json",
     )
     return f"gs://{GCS_BUCKET}/{blob_path}"
-
-
-# ---------------------------------------------------------------------------
-# Audio helpers
-# ---------------------------------------------------------------------------
-
-def _normalize_audio(input_path: str, output_path: str) -> None:
-    cmd = f'ffmpeg -y -i "{input_path}" -af loudnorm "{output_path}" -loglevel error'
-    subprocess.run(cmd, shell=True, check=True)
 
 
 def _format_time(seconds: float) -> str:
@@ -170,14 +160,9 @@ def handler(job):
         print(f"Downloading gs://{GCS_BUCKET}/{gcs_audio_path} ...")
         _download(gcs_audio_path, str(local_audio))
 
-        # 2 — Normalize audio (loudnorm)
-        normalized = tmpdir / "normalized.wav"
-        print("Normalizing audio...")
-        _normalize_audio(str(local_audio), str(normalized))
-
-        # 3 — Run INA segmenter
+        # 2 — Run INA segmenter
         print(f"Running INA segmenter (energy={energy}, min_pause={min_pause}, min_duration={min_duration})...")
-        segments = _run_segmenter(str(normalized), energy, min_pause, min_duration)
+        segments = _run_segmenter(str(local_audio), energy, min_pause, min_duration)
 
         if not segments:
             return {"error": "No segments detected in audio"}
