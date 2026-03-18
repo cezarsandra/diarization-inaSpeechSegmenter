@@ -9,8 +9,10 @@ help:
 	@echo "INA Speech Segmenter — local dev & test"
 	@echo ""
 	@echo "Setup:"
-	@echo "  make setup              Install system deps (ffmpeg) + Python packages"
-	@echo "  make install            Install Python packages into .venv"
+	@echo "  make setup              Install system deps (ffmpeg) + Python packages (CPU)"
+	@echo "  make setup-gpu          Install system deps (ffmpeg) + Python packages (GPU — onnxruntime-gpu)"
+	@echo "  make install            Install Python packages into .venv (CPU)"
+	@echo "  make install-gpu        Install Python packages into .venv (GPU — use on CUDA server)"
 	@echo ""
 	@echo "Run main.py (local, no GCS):"
 	@echo "  make run"
@@ -56,7 +58,16 @@ install: venv
 	$(PIP) install --no-cache-dir --no-deps inaSpeechSegmenter==0.8.0
 	$(PIP) install --no-cache-dir runpod google-cloud-storage
 
+install-gpu: venv
+	$(PIP) install --no-cache-dir \
+		onnxruntime-gpu \
+		tensorflow-cpu \
+		matplotlib numpy pandas "pyannote.core" Pyro4 pytextgrid scikit-image soundfile
+	$(PIP) install --no-cache-dir --no-deps inaSpeechSegmenter==0.8.0
+	$(PIP) install --no-cache-dir runpod google-cloud-storage
+
 setup: install-sys install
+setup-gpu: install-sys install-gpu
 
 # ----------------------------------------------------------------------------
 # Run main.py (local test without GCS)
