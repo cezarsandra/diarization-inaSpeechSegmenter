@@ -15,8 +15,7 @@ Payload schema:
 
 Environment variables:
   GCS_BUCKET                   — GCS bucket name (required)
-  GOOGLE_APPLICATION_CREDENTIALS — path to service account key file
-  GOOGLE_CREDENTIALS_JSON      — service account key as JSON string (alternative)
+  GOOGLE_CREDENTIALS_JSON      — service account JSON encoded as base64 (required)
   INA_ENERGY                   — default energy_ratio        (default: 0.01)
   INA_MIN_PAUSE                — default min pause to merge  (default: 3.0)
   INA_MIN_DURATION             — default min segment length  (default: 5.0)
@@ -33,6 +32,7 @@ Output JSON written to GCS:
   }
 """
 
+import base64
 import json
 import os
 import subprocess
@@ -41,26 +41,8 @@ from pathlib import Path
 
 import runpod
 from google.cloud import storage
+from google.oauth2 import service_account
 from inaSpeechSegmenter import Segmenter
-
-# ---------------------------------------------------------------------------
-# GCS credentials bootstrap (support base64-encoded JSON for RunPod secrets)
-# ---------------------------------------------------------------------------
-
-_CREDS_JSON = os.environ.get("GOOGLE_CREDENTIALS_JSON")
-if _CREDS_JSON and not os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"):
-    import base64
-    try:
-        decoded = base64.b64decode(_CREDS_JSON).decode("utf-8")
-        import json as _json
-        _json.loads(decoded)  # validate it's valid JSON
-        _CREDS_JSON = decoded
-    except Exception:
-        pass  # already raw JSON string
-    _tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False)
-    _tmp.write(_CREDS_JSON)
-    _tmp.close()
-    os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = _tmp.name
 
 GCS_BUCKET = os.environ.get("GCS_BUCKET", "")
 
@@ -74,13 +56,29 @@ _DEFAULT_MIN_DURATION = float(os.environ.get("INA_MIN_DURATION", "5.0"))
 # GCS helpers
 # ---------------------------------------------------------------------------
 
+def _gcs_client() -> storage.Client:
+    """Build a GCS client from GOOGLE_CREDENTIALS_JSON (base64-encoded service account JSON)."""
+    raw = os.environ.get("GOOGLE_CREDENTIALS_JSON", "")
+    if not raw:
+        raise RuntimeError("GOOGLE_CREDENTIALS_JSON environment variable is not set")
+    try:
+        info = json.loads(base64.b64decode(raw).decode("utf-8"))
+    except Exception:
+        # Not base64 — try parsing as raw JSON
+        info = json.loads(raw)
+    creds = service_account.Credentials.from_service_account_info(
+        info,
+        scopes=["https://www.googleapis.com/auth/cloud-platform"],
+    )
+    return storage.Client(credentials=creds, project=info.get("project_id"))
+
+
 def _download(blob_path: str, local_path: str) -> None:
-    client = storage.Client()
-    client.bucket(GCS_BUCKET).blob(blob_path).download_to_filename(local_path)
+    _gcs_client().bucket(GCS_BUCKET).blob(blob_path).download_to_filename(local_path)
 
 
 def _upload_json(blob_path: str, data: dict) -> str:
-    client = storage.Client()
+    client = _gcs_client()
     blob = client.bucket(GCS_BUCKET).blob(blob_path)
     blob.upload_from_string(
         json.dumps(data, indent=2, ensure_ascii=False),
